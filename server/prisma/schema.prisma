@@ -1,0 +1,18 @@
+// Local SQL database for development (SQLite).
+// This table matches the ExpenseCategory type on the front-end.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model ExpenseCategory {
+  id          Int    @id @default(autoincrement())
+  name        String @unique
+  budget      Int
+  description String
+  image       String
+}
