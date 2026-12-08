@@ -1,10 +1,12 @@
 -- CreateTable
 CREATE TABLE "ExpenseCategory" (
-    "id" INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
     "budget" INTEGER NOT NULL,
     "description" TEXT NOT NULL,
-    "image" TEXT NOT NULL
+    "image" TEXT NOT NULL,
+
+    CONSTRAINT "ExpenseCategory_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateIndex
