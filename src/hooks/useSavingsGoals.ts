@@ -30,13 +30,17 @@ export function useSavingsGoals() {
   const [editNote, setEditNote] = useState("");
 
   useEffect(function () {
-    setGoals(savingsGoalService.getGoals());
+    savingsGoalService.getGoals().then(function (loadedGoals) {
+      setGoals(loadedGoals);
+    }).catch(function () {
+      setFormError("Could not load savings goals. Is the server running?");
+    });
   }, []);
 
-  function handleAddGoal(event: React.FormEvent) {
+  async function handleAddGoal(event: React.SyntheticEvent) {
     event.preventDefault();
 
-    const result = savingsGoalService.tryCreateGoal(
+    const result = await savingsGoalService.tryCreateGoal(
       goalName,
       goalTarget,
       goalNote
