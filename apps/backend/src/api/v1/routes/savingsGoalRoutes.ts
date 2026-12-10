@@ -16,4 +16,10 @@ router.post(
   savingsGoalController.createSavingsGoal
 );
 
+router.put(
+  "/savings-goals/:id",
+  validateRequest(savingsGoalSchema),
+  savingsGoalController.updateSavingsGoal
+);
+
 export default router;
