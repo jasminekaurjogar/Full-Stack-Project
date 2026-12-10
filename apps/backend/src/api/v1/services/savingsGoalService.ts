@@ -24,3 +24,27 @@ export function createSavingsGoal(goal: {
     },
   });
 }
+
+export function updateSavingsGoal(
+  id: number,
+  goal: {
+    name: string;
+    target: number;
+    saved?: number;
+    image?: string;
+    note: string;
+  }
+) {
+  return prisma.savingsGoal.update({
+    where: {
+      id: id,
+    },
+    data: {
+      name: goal.name,
+      target: goal.target,
+      saved: goal.saved,
+      image: goal.image,
+      note: goal.note,
+    },
+  });
+}
