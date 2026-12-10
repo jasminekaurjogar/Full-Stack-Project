@@ -9,7 +9,7 @@ import {
   saveCategory,
 } from "../services/expenseCategoryService";
 
-// The list lives in the repository. Each component that calls this hook
+// The list lives in the database now. Each component that calls this hook
 // keeps its own copy for the screen, and this list tells every copy to reload.
 const listeners: Array<() => void> = [];
 
@@ -21,7 +21,7 @@ function notifyListeners() {
 
 // useExpenseCategories is presentation logic for the expense pages.
 // It does not check business rules and it does not talk to the test data.
-// The service does the rules. The repository stores the categories.
+// The service does the rules. The repository calls the API.
 //
 // Returned values:
 // categories: the rows to show in the table
@@ -41,17 +41,24 @@ function notifyListeners() {
 // addNewCategory: asks the service to add a row and returns "" or an error message
 // deleteCategory: asks the service to remove a row, then reloads the list
 export function useExpenseCategories() {
-  const [categories, setCategories] = useState<ExpenseCategory[]>(readAllCategories);
+  const [categories, setCategories] = useState<ExpenseCategory[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [editBudget, setEditBudget] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editError, setEditError] = useState("");
 
-  useEffect(function () {
-    function reload() {
-      setCategories(readAllCategories());
+  async function reload() {
+    try {
+      const list = await readAllCategories();
+      setCategories(list);
+    } catch {
+      setCategories([]);
     }
+  }
+
+  useEffect(function () {
+    reload();
 
     listeners.push(reload);
 
@@ -76,12 +83,12 @@ export function useExpenseCategories() {
     setEditError("");
   }
 
-  function saveEdit() {
+  async function saveEdit() {
     if (editingId === null) {
       return;
     }
 
-    const errorMessage = saveCategory(
+    const errorMessage = await saveCategory(
       editingId,
       editName,
       editBudget,
@@ -98,8 +105,12 @@ export function useExpenseCategories() {
     notifyListeners();
   }
 
-  function addNewCategory(name: string, budgetText: string, description: string) {
-    const errorMessage = addCategory(name, budgetText, description);
+  async function addNewCategory(
+    name: string,
+    budgetText: string,
+    description: string,
+  ) {
+    const errorMessage = await addCategory(name, budgetText, description);
 
     if (errorMessage === "") {
       notifyListeners();
@@ -108,8 +119,8 @@ export function useExpenseCategories() {
     return errorMessage;
   }
 
-  function deleteCategory(id: number) {
-    removeCategory(id);
+  async function deleteCategory(id: number) {
+    await removeCategory(id);
 
     if (editingId === id) {
       setEditingId(null);
