@@ -38,7 +38,7 @@ export async function updateSavingsGoal(
 ) {
   try {
     const goal = await savingsGoalService.updateSavingsGoal(
-      Number.parseInt(req.params.id),
+      Number.parseInt(String(req.params.id)),
       req.body
     );
     res.status(200).json(successResponse(goal, "Savings goal updated"));
