@@ -6,7 +6,7 @@ const BASE_URL = "http://localhost:3000/api/v1/savings-goals";
 type GoalsResponse = { data: SavingsGoal[]; message: string };
 type GoalResponse = { data: SavingsGoal; message: string };
 
-// Edit, delete, and add money still change this list on the page only.
+// Delete still changes this list on the page only.
 let goals: SavingsGoal[] = [];
 
 export async function getAllGoals(): Promise<SavingsGoal[]> {
@@ -51,12 +51,35 @@ export function removeGoal(id: number): SavingsGoal[] {
   return [...goals];
 }
 
-export function updateGoal(updatedGoal: SavingsGoal): SavingsGoal[] {
+export async function updateGoal(
+  updatedGoal: SavingsGoal
+): Promise<SavingsGoal> {
+  const response = await fetch(BASE_URL + "/" + updatedGoal.id, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      name: updatedGoal.name,
+      target: updatedGoal.target,
+      saved: updatedGoal.saved,
+      image: updatedGoal.image,
+      note: updatedGoal.note,
+    }),
+  });
+
+  const json: GoalResponse = await response.json();
+
+  if (!response.ok) {
+    throw new Error(json.message || "Could not update the savings goal.");
+  }
+
   goals = goals.map(function (goal) {
-    if (goal.id === updatedGoal.id) {
-      return updatedGoal;
+    if (goal.id === json.data.id) {
+      return json.data;
     }
     return goal;
   });
-  return [...goals];
+
+  return json.data;
 }
