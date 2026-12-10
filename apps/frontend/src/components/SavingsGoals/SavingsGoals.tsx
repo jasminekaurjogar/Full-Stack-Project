@@ -35,8 +35,8 @@ export function SavingsGoals() {
     totals,
   } = useSavingsGoals();
 
-  function onAddMoney(id: number) {
-    const added = handleAddMoney(id);
+  async function onAddMoney(id: number) {
+    const added = await handleAddMoney(id);
     if (added && added > 0) {
       addAmount(added);
     }

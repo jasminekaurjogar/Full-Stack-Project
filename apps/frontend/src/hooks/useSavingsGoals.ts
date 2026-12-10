@@ -30,13 +30,17 @@ export function useSavingsGoals() {
   const [editNote, setEditNote] = useState("");
 
   useEffect(function () {
-    setGoals(savingsGoalService.getGoals());
+    savingsGoalService.getGoals().then(function (loadedGoals) {
+      setGoals(loadedGoals);
+    }).catch(function () {
+      setFormError("Could not load savings goals. Is the server running?");
+    });
   }, []);
 
-  function handleAddGoal(event: React.FormEvent) {
+  async function handleAddGoal(event: React.SyntheticEvent) {
     event.preventDefault();
 
-    const result = savingsGoalService.tryCreateGoal(
+    const result = await savingsGoalService.tryCreateGoal(
       goalName,
       goalTarget,
       goalNote
@@ -62,7 +66,7 @@ export function useSavingsGoals() {
     setGoals(remaining);
   }
 
-  function handleAddMoney(id: number) {
+  async function handleAddMoney(id: number) {
     const goal = goals.find(function (item) {
       return item.id === id;
     });
@@ -71,9 +75,13 @@ export function useSavingsGoals() {
       return 0;
     }
 
-    const result = savingsGoalService.tryAddMoney(goal, addAmounts[id] || "");
+    const result = await savingsGoalService.tryAddMoney(
+      goal,
+      addAmounts[id] || ""
+    );
 
     if (!result.ok) {
+      setFormError(result.message);
       return 0;
     }
 
@@ -86,6 +94,7 @@ export function useSavingsGoals() {
       })
     );
     setAddAmounts({ ...addAmounts, [id]: "" });
+    setFormError("");
     return result.goal.saved - goal.saved;
   }
 
@@ -96,7 +105,7 @@ export function useSavingsGoals() {
     setEditNote(goal.note);
   }
 
-  function handleSaveEdit(id: number) {
+  async function handleSaveEdit(id: number) {
     const goal = goals.find(function (item) {
       return item.id === id;
     });
@@ -105,7 +114,7 @@ export function useSavingsGoals() {
       return;
     }
 
-    const result = savingsGoalService.tryUpdateGoal(
+    const result = await savingsGoalService.tryUpdateGoal(
       goal,
       editName,
       editTarget,
@@ -113,6 +122,7 @@ export function useSavingsGoals() {
     );
 
     if (!result.ok) {
+      setFormError(result.message);
       return;
     }
 
@@ -125,9 +135,10 @@ export function useSavingsGoals() {
       })
     );
     setEditingId(null);
+    setFormError("");
   }
 
-  function handleCompleteGoal(id: number) {
+  async function handleCompleteGoal(id: number) {
     const goal = goals.find(function (item) {
       return item.id === id;
     });
@@ -136,15 +147,24 @@ export function useSavingsGoals() {
       return;
     }
 
-    const updatedGoal = savingsGoalService.completeGoal(goal);
-    setGoals(
-      goals.map(function (item) {
-        if (item.id === id) {
-          return updatedGoal;
-        }
-        return item;
-      })
-    );
+    try {
+      const updatedGoal = await savingsGoalService.completeGoal(goal);
+      setGoals(
+        goals.map(function (item) {
+          if (item.id === id) {
+            return updatedGoal;
+          }
+          return item;
+        })
+      );
+      setFormError("");
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Could not update the savings goal.";
+      setFormError(message);
+    }
   }
 
   const totals = savingsGoalService.getGoalTotals(goals);
