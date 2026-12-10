@@ -1,89 +1,53 @@
 import type { ExpenseCategory } from "../types/ExpenseCategory";
+import { expenseCategoryTestData } from "../data/expenseCategoryTestData";
 
-// Front-end repository for I.3.
-// These functions call the Express API instead of the Sprint 3 test file.
-// The list now lives in the database.
-const API_URL = "http://localhost:3000/api/v1/expense-categories";
+// In-memory copy of the test data. The page does not talk to this yet.
+// The service will call these functions so components never touch the data directly.
+let categories: ExpenseCategory[] = expenseCategoryTestData.map(function (category) {
+  return { ...category };
+});
 
-type ListResponse = { data: ExpenseCategory[]; message: string };
-type OneResponse = { data: ExpenseCategory; message: string };
-
-async function readError(response: Response): Promise<string> {
-  try {
-    const body = await response.json();
-    if (body && typeof body.message === "string") {
-      return body.message;
-    }
-    if (body && typeof body.error === "string") {
-      return body.error;
-    }
-  } catch {
-    // The server did not send JSON.
-  }
-
-  return "The server could not finish that request.";
-}
-
-// Read every category from the back-end
-export async function getAllCategories(): Promise<ExpenseCategory[]> {
-  const response = await fetch(API_URL);
-
-  if (!response.ok) {
-    throw new Error(await readError(response));
-  }
-
-  const json: ListResponse = await response.json();
-  return json.data;
+// Read every category
+export function getAllCategories(): ExpenseCategory[] {
+  return categories.map(function (category) {
+    return { ...category };
+  });
 }
 
 // Read one category by id
-export async function getCategoryById(
-  id: number,
-): Promise<ExpenseCategory | undefined> {
-  const response = await fetch(API_URL + "/" + id);
+export function getCategoryById(id: number): ExpenseCategory | undefined {
+  const found = categories.find(function (category) {
+    return category.id === id;
+  });
 
-  if (response.status === 404) {
+  if (!found) {
     return undefined;
   }
 
-  if (!response.ok) {
-    throw new Error(await readError(response));
-  }
-
-  const json: OneResponse = await response.json();
-  return json.data;
+  return { ...found };
 }
 
-// Create a new category on the server
-export async function createCategory(
+// Create a new category and give it an id
+export function createCategory(
   name: string,
   budget: number,
   description: string,
   image: string,
-): Promise<ExpenseCategory> {
-  const response = await fetch(API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      name: name,
-      budget: budget,
-      description: description,
-      image: image,
-    }),
-  });
+): ExpenseCategory {
+  const category: ExpenseCategory = {
+    id: Date.now(),
+    name: name,
+    budget: budget,
+    description: description,
+    image: image,
+  };
 
-  if (!response.ok) {
-    throw new Error(await readError(response));
-  }
-
-  const json: OneResponse = await response.json();
-  return json.data;
+  categories = [...categories, category];
+  return { ...category };
 }
 
 // Update the fields that were sent in. Id stays the same.
-export async function updateCategory(
+export function updateCategory(
   id: number,
   changes: {
     name?: string;
@@ -91,51 +55,37 @@ export async function updateCategory(
     description?: string;
     image?: string;
   },
-): Promise<ExpenseCategory | undefined> {
-  const current = await getCategoryById(id);
+): ExpenseCategory | undefined {
+  let updated: ExpenseCategory | undefined;
 
-  if (!current) {
-    return undefined;
-  }
+  categories = categories.map(function (category) {
+    if (category.id !== id) {
+      return category;
+    }
 
-  const response = await fetch(API_URL + "/" + id, {
-    method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      name: changes.name ?? current.name,
-      budget: changes.budget ?? current.budget,
-      description: changes.description ?? current.description,
-      image: changes.image ?? current.image,
-    }),
+    updated = {
+      id: category.id,
+      name: changes.name ?? category.name,
+      budget: changes.budget ?? category.budget,
+      description: changes.description ?? category.description,
+      image: changes.image ?? category.image,
+    };
+
+    return updated;
   });
 
-  if (response.status === 404) {
+  if (!updated) {
     return undefined;
   }
 
-  if (!response.ok) {
-    throw new Error(await readError(response));
-  }
-
-  const json: OneResponse = await response.json();
-  return json.data;
+  return { ...updated };
 }
 
 // Delete one category. Returns true if something was removed.
-export async function deleteCategory(id: number): Promise<boolean> {
-  const response = await fetch(API_URL + "/" + id, {
-    method: "DELETE",
+export function deleteCategory(id: number): boolean {
+  const lengthBefore = categories.length;
+  categories = categories.filter(function (category) {
+    return category.id !== id;
   });
-
-  if (response.status === 404) {
-    return false;
-  }
-
-  if (!response.ok) {
-    throw new Error(await readError(response));
-  }
-
-  return true;
+  return categories.length < lengthBefore;
 }

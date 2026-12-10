@@ -32,12 +32,3 @@ model SavingsGoal {
   image  String
   note   String
 }
-
-// One expense category. This is the table for the expenses page.
-model ExpenseCategory {
-  id          Int    @id @default(autoincrement())
-  name        String @unique
-  budget      Int
-  description String
-  image       String
-}

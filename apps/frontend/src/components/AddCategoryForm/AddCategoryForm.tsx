@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { SyntheticEvent } from "react";
+import type { FormEvent } from "react";
 import { useExpenseCategories } from "../../hooks/useExpenseCategories";
 import Button from "../Button/Button";
 
@@ -14,10 +14,10 @@ function AddCategoryForm() {
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
 
-  async function handleSubmit(event: SyntheticEvent) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const errorMessage = await addNewCategory(name, budget, description);
+    const errorMessage = addNewCategory(name, budget, description);
 
     if (errorMessage !== "") {
       setError(errorMessage);

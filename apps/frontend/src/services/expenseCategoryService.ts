@@ -9,17 +9,15 @@ import {
 
 // Business rules for expense categories.
 // This file does not draw the page and it does not store the list itself.
-// The repository talks to the API. The service decides if a change is allowed.
+// The repository stores the list. The service decides if a change is allowed.
 
 // Read every category from the repository.
-export async function readAllCategories(): Promise<ExpenseCategory[]> {
+export function readAllCategories(): ExpenseCategory[] {
   return getAllCategories();
 }
 
 // Read one category from the repository.
-export async function readCategory(
-  id: number,
-): Promise<ExpenseCategory | undefined> {
+export function readCategory(id: number): ExpenseCategory | undefined {
   return getCategoryById(id);
 }
 
@@ -79,72 +77,59 @@ export function getShareOfPlan(budget: number, totalBudget: number): number {
 
 // Add a category only after the name and budget pass the checks.
 // Returns an error message, or "" when the repository saved the row.
-export async function addCategory(
+export function addCategory(
   name: string,
   budgetText: string,
   description: string,
-): Promise<string> {
+): string {
   const budget = Number(budgetText);
-  const categories = await getAllCategories();
-  const error = checkCategoryFields(name, budget, categories);
+  const error = checkCategoryFields(name, budget, getAllCategories());
 
   if (error !== "") {
     return error;
   }
 
   const trimmedDescription = description.trim();
-
-  try {
-    await createCategory(
-      name.trim(),
-      budget,
-      trimmedDescription === "" ? "No description yet." : trimmedDescription,
-      "/expenses/school-supplies.png",
-    );
-  } catch {
-    return "The server could not save that category.";
-  }
+  createCategory(
+    name.trim(),
+    budget,
+    trimmedDescription === "" ? "No description yet." : trimmedDescription,
+    "/expenses/school-supplies.png",
+  );
 
   return "";
 }
 
 // Update one category. ignoreId lets that row keep its current name.
-export async function saveCategory(
+export function saveCategory(
   id: number,
   name: string,
   budgetText: string,
   description: string,
-): Promise<string> {
+): string {
   const budget = Number(budgetText);
-  const categories = await getAllCategories();
-  const error = checkCategoryFields(name, budget, categories, id);
+  const error = checkCategoryFields(name, budget, getAllCategories(), id);
 
   if (error !== "") {
     return error;
   }
 
-  const existing = await getCategoryById(id);
+  const existing = getCategoryById(id);
   if (!existing) {
     return "That category is not on the list.";
   }
 
   const trimmedDescription = description.trim();
-
-  try {
-    await updateCategory(id, {
-      name: name.trim(),
-      budget: budget,
-      description:
-        trimmedDescription === "" ? "No description yet." : trimmedDescription,
-    });
-  } catch {
-    return "The server could not save that category.";
-  }
+  updateCategory(id, {
+    name: name.trim(),
+    budget: budget,
+    description: trimmedDescription === "" ? "No description yet." : trimmedDescription,
+  });
 
   return "";
 }
 
 // Remove one category through the repository.
-export async function removeCategory(id: number): Promise<boolean> {
+export function removeCategory(id: number): boolean {
   return deleteCategory(id);
 }

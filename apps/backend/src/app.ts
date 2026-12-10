@@ -6,7 +6,6 @@ import dotenv from "dotenv";
 import setupSwagger from "../config/swagger";
 import corsOptions from "../config/cors";
 import savingsGoalRoutes from "./api/v1/routes/savingsGoalRoutes";
-import expenseCategoryRoutes from "./api/v1/routes/expenseCategoryRoutes";
 import errorHandler from "./api/v1/middleware/errorHandler";
 
 // initialize express application
@@ -29,9 +28,6 @@ setupSwagger(app);
 
 // savings goal routes
 app.use("/api/v1", savingsGoalRoutes);
-
-// expense category routes
-app.use("/api/v1", expenseCategoryRoutes);
 
 // listen for requests on root and send simple text response
 /**
