@@ -1,0 +1,66 @@
+{
+  "info": {
+    "name": "Piggy Bank Expense Categories",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Get all categories",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:3001/api/expense-categories"
+      }
+    },
+    {
+      "name": "Get one category",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:3001/api/expense-categories/1"
+      }
+    },
+    {
+      "name": "Add a category",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Parking\",\n  \"budget\": 20,\n  \"description\": \"Campus parking\",\n  \"image\": \"/expenses/transportation.png\"\n}"
+        },
+        "url": "http://localhost:3001/api/expense-categories"
+      }
+    },
+    {
+      "name": "Update a category",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Food\",\n  \"budget\": 300,\n  \"description\": \"Groceries and eating out\",\n  \"image\": \"/expenses/food.png\"\n}"
+        },
+        "url": "http://localhost:3001/api/expense-categories/1"
+      }
+    },
+    {
+      "name": "Delete a category",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "http://localhost:3001/api/expense-categories/12"
+      }
+    }
+  ]
+}
