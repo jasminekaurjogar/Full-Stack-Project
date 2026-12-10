@@ -1,0 +1,43 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// information about the database that prisma will connect to
+// The database url is in prisma.config.ts, not in this file.
+// Prisma 7 does not allow the url line here.
+datasource db {
+  provider = "postgresql"
+}
+
+// The db schema is defined by adding models in schema.prisma
+// Each model corresponds to a single table
+// Each property corresponds to a column in that table
+// Each instance of a model corresponds to a record in that table
+
+// If you change the prisma schema, use [npx prisma migrate dev --name <migration-name>]
+// to create and deploy a migration (a set of SQL commands that will update the
+// database to match the Prisma schema)
+
+// One savings goal. This is the table for my savings page.
+model SavingsGoal {
+  // id property, as the identifier, with a default value that autoincrements
+  id     Int    @id @default(autoincrement())
+
+  name   String
+  target Float
+  saved  Float
+  image  String
+  note   String
+}
+
+// One expense category. This is the table for the expenses page.
+model ExpenseCategory {
+  id          Int    @id @default(autoincrement())
+  name        String @unique
+  budget      Int
+  description String
+  image       String
+}
