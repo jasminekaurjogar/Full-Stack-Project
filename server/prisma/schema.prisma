@@ -1,0 +1,18 @@
+// Development database runs in Docker (PostgreSQL).
+// This table matches the ExpenseCategory type on the front-end.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ExpenseCategory {
+  id          Int    @id @default(autoincrement())
+  name        String @unique
+  budget      Int
+  description String
+  image       String
+}
