@@ -30,3 +30,19 @@ export async function createSavingsGoal(
     next(error);
   }
 }
+
+export async function updateSavingsGoal(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  try {
+    const goal = await savingsGoalService.updateSavingsGoal(
+      Number.parseInt(req.params.id),
+      req.body
+    );
+    res.status(200).json(successResponse(goal, "Savings goal updated"));
+  } catch (error) {
+    next(error);
+  }
+}
