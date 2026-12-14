@@ -32,3 +32,8 @@ model SavingsGoal {
   image  String
   note   String
 }
+
+// Clerk signs users in, but our app still stores the user id in PostgreSQL.
+model User {
+  id String @id
+}
