@@ -21,6 +21,13 @@ datasource db {
 // to create and deploy a migration (a set of SQL commands that will update the
 // database to match the Prisma schema)
 
+// One app user. Clerk handles login. This table stores the Clerk id
+// so expense rows can belong to a person.
+model User {
+  id          Int    @id @default(autoincrement())
+  clerkUserId String @unique
+}
+
 // One savings goal. This is the table for my savings page.
 model SavingsGoal {
   // id property, as the identifier, with a default value that autoincrements
