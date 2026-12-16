@@ -6,11 +6,11 @@ import "./SavedThisMonthBox.css";
 // the shared amount without props from App.
 // The hook asks the service to check the number, then the repository stores it.
 function SavedThisMonthBox() {
-  const { savedThisMonth, updateSavedAmount } = useSavedThisMonth();
+  const { savedThisMonth, addAmount } = useSavedThisMonth();
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const nextValue = Number(event.target.value);
-    updateSavedAmount(nextValue);
+    addAmount(nextValue - savedThisMonth);
   }
 
   return (
