@@ -4,14 +4,17 @@ import * as savingsGoalRepo from "../apis/savingsGoalRepo";
 // Business rules. The hook will call these. The page should not
 // talk to the repository itself.
 
-export async function getGoals(): Promise<SavingsGoal[]> {
-  return savingsGoalRepo.getAllGoals();
+export async function getGoals(
+  sessionToken: string | null
+): Promise<SavingsGoal[]> {
+  return savingsGoalRepo.getAllGoals(sessionToken);
 }
 
 export async function tryCreateGoal(
   name: string,
   targetText: string,
-  note: string
+  note: string,
+  sessionToken: string
 ): Promise<{ ok: true; goal: SavingsGoal } | { ok: false; message: string }> {
   const targetNumber = Number(targetText);
 
@@ -32,7 +35,7 @@ export async function tryCreateGoal(
       name: name.trim(),
       target: targetNumber,
       note: note.trim(),
-    });
+    }, sessionToken);
     return { ok: true, goal: goal };
   } catch (error) {
     const message =
@@ -41,13 +44,17 @@ export async function tryCreateGoal(
   }
 }
 
-export function deleteGoal(id: number): SavingsGoal[] {
-  return savingsGoalRepo.removeGoal(id);
+export async function deleteGoal(
+  id: number,
+  sessionToken: string
+): Promise<SavingsGoal[]> {
+  return savingsGoalRepo.removeGoal(id, sessionToken);
 }
 
 export async function tryAddMoney(
   goal: SavingsGoal,
-  amountText: string
+  amountText: string,
+  sessionToken: string
 ): Promise<{ ok: true; goal: SavingsGoal } | { ok: false; message: string }> {
   const amount = Number(amountText);
 
@@ -61,7 +68,7 @@ export async function tryAddMoney(
   };
 
   try {
-    const goalFromServer = await savingsGoalRepo.updateGoal(updatedGoal);
+    const goalFromServer = await savingsGoalRepo.updateGoal(updatedGoal, sessionToken);
     return { ok: true, goal: goalFromServer };
   } catch (error) {
     const message =
@@ -74,7 +81,8 @@ export async function tryUpdateGoal(
   goal: SavingsGoal,
   name: string,
   targetText: string,
-  note: string
+  note: string,
+  sessionToken: string
 ): Promise<{ ok: true; goal: SavingsGoal } | { ok: false; message: string }> {
   const targetNumber = Number(targetText);
 
@@ -94,7 +102,7 @@ export async function tryUpdateGoal(
   };
 
   try {
-    const goalFromServer = await savingsGoalRepo.updateGoal(updatedGoal);
+    const goalFromServer = await savingsGoalRepo.updateGoal(updatedGoal, sessionToken);
     return { ok: true, goal: goalFromServer };
   } catch (error) {
     const message =
@@ -103,13 +111,16 @@ export async function tryUpdateGoal(
   }
 }
 
-export async function completeGoal(goal: SavingsGoal): Promise<SavingsGoal> {
+export async function completeGoal(
+  goal: SavingsGoal,
+  sessionToken: string
+): Promise<SavingsGoal> {
   const updatedGoal: SavingsGoal = {
     ...goal,
     saved: goal.target,
   };
 
-  return savingsGoalRepo.updateGoal(updatedGoal);
+  return savingsGoalRepo.updateGoal(updatedGoal, sessionToken);
 }
 
 export function getGoalTotals(goals: SavingsGoal[]) {

@@ -11,6 +11,74 @@ A personal finance app for tracking expenses, savings goals, and monthly progres
 
 https://github.com/jasminekaurjogar/Full-Stack-Project
 
+## Local Setup
+
+This project uses a React frontend, an Express backend, Prisma, PostgreSQL,
+and Clerk authentication.
+
+### 1. Install packages
+
+From the project root, run:
+
+```powershell
+npm install
+```
+
+### 2. Create the env files
+
+Create `apps/frontend/.env` with:
+
+```env
+VITE_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+```
+
+Create `apps/backend/.env` with:
+
+```env
+PORT=3000
+FRONTEND_URL=http://localhost:5173
+DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5444/piggy-bank"
+CLERK_SECRET_KEY=your_clerk_secret_key
+```
+
+### 3. Start the database
+
+Make sure your PostgreSQL database is running before starting the backend. In
+our development setup, PostgreSQL runs on port `5444`.
+
+`DBeaver` is optional. It can be used to view tables and rows, but it is not
+required to run the app.
+
+### 4. Run the Prisma migrations
+
+From the project root, run:
+
+```powershell
+npm run migrate:backend
+```
+
+### 5. Start the backend
+
+From the project root, run:
+
+```powershell
+npm run start:backend
+```
+
+### 6. Start the frontend
+
+From the project root, run:
+
+```powershell
+npm run start:frontend
+```
+
+### 7. Sign in with Clerk
+
+Open the frontend in the browser. Use the sign in button in the navigation bar
+to register or sign in. Signed-in users can save and manage their own savings
+goals.
+
 ## What is finished (Sprint 1)
 
 - Vite + React + TypeScript project
