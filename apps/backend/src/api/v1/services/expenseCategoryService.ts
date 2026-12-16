@@ -1,28 +1,33 @@
 import prisma from "../../../../prisma/client";
 
 // The service asks Prisma to read or save a row.
-// Prisma sends the SQL to PostgreSQL.
+// Every query uses userId so one person cannot see another person's list.
 
-export function fetchAllExpenseCategories() {
+export function fetchAllExpenseCategories(userId: number) {
   return prisma.expenseCategory.findMany({
+    where: { userId: userId },
     orderBy: { id: "asc" },
   });
 }
 
-export function fetchExpenseCategoryById(id: number) {
-  return prisma.expenseCategory.findUnique({
-    where: { id: id },
+export function fetchExpenseCategoryById(id: number, userId: number) {
+  return prisma.expenseCategory.findFirst({
+    where: { id: id, userId: userId },
   });
 }
 
-export function createExpenseCategory(category: {
-  name: string;
-  budget: number;
-  description?: string;
-  image?: string;
-}) {
+export function createExpenseCategory(
+  userId: number,
+  category: {
+    name: string;
+    budget: number;
+    description?: string;
+    image?: string;
+  },
+) {
   return prisma.expenseCategory.create({
     data: {
+      userId: userId,
       name: category.name,
       budget: category.budget,
       description:
@@ -34,8 +39,9 @@ export function createExpenseCategory(category: {
   });
 }
 
-export function updateExpenseCategory(
+export async function updateExpenseCategory(
   id: number,
+  userId: number,
   category: {
     name: string;
     budget: number;
@@ -43,6 +49,12 @@ export function updateExpenseCategory(
     image?: string;
   },
 ) {
+  const existing = await fetchExpenseCategoryById(id, userId);
+
+  if (!existing) {
+    return null;
+  }
+
   return prisma.expenseCategory.update({
     where: { id: id },
     data: {
@@ -57,8 +69,16 @@ export function updateExpenseCategory(
   });
 }
 
-export function deleteExpenseCategory(id: number) {
-  return prisma.expenseCategory.delete({
+export async function deleteExpenseCategory(id: number, userId: number) {
+  const existing = await fetchExpenseCategoryById(id, userId);
+
+  if (!existing) {
+    return false;
+  }
+
+  await prisma.expenseCategory.delete({
     where: { id: id },
   });
+
+  return true;
 }

@@ -1,18 +1,20 @@
+import "dotenv/config";
 import express, { Express } from "express";
 import morgan from "morgan";
 import cors from "cors";
-import dotenv from "dotenv";
+import { clerkMiddleware } from "@clerk/express";
 
 import setupSwagger from "../config/swagger";
 import corsOptions from "../config/cors";
 import savingsGoalRoutes from "./api/v1/routes/savingsGoalRoutes";
+import expenseCategoryRoutes from "./api/v1/routes/expenseCategoryRoutes";
 import errorHandler from "./api/v1/middleware/errorHandler";
 
 // initialize express application
 const app: Express = express();
 
-// allow use of .env variables
-dotenv.config();
+// Clerk reads the session token from the Authorization header.
+app.use(clerkMiddleware());
 
 // add morgan middleware, combined format logs info about each HTTP request
 app.use(morgan("combined"));
@@ -28,6 +30,9 @@ setupSwagger(app);
 
 // savings goal routes
 app.use("/api/v1", savingsGoalRoutes);
+
+// expense category routes
+app.use("/api/v1", expenseCategoryRoutes);
 
 // listen for requests on root and send simple text response
 /**
