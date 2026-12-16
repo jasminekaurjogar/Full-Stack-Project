@@ -1,53 +1,67 @@
 import type { ExpenseCategory } from "../types/ExpenseCategory";
-import { expenseCategoryTestData } from "../data/expenseCategoryTestData";
 
-// In-memory copy of the test data. The page does not talk to this yet.
-// The service will call these functions so components never touch the data directly.
-let categories: ExpenseCategory[] = expenseCategoryTestData.map(function (category) {
-  return { ...category };
-});
+// Talks to the Express server. Sends the Clerk token so the API
+// knows which user the rows belong to.
+const BASE_URL = "http://localhost:3000/api/v1/expense-categories";
 
-// Read every category
-export function getAllCategories(): ExpenseCategory[] {
-  return categories.map(function (category) {
-    return { ...category };
-  });
+type CategoriesResponse = { data: ExpenseCategory[]; message: string };
+type CategoryResponse = { data: ExpenseCategory; message: string };
+
+function authHeaders(token: string): HeadersInit {
+  return {
+    "Content-Type": "application/json",
+    Authorization: "Bearer " + token,
+  };
 }
 
-// Read one category by id
-export function getCategoryById(id: number): ExpenseCategory | undefined {
-  const found = categories.find(function (category) {
-    return category.id === id;
+export async function getAllCategories(
+  token: string,
+): Promise<ExpenseCategory[]> {
+  const response = await fetch(BASE_URL, {
+    headers: authHeaders(token),
   });
 
-  if (!found) {
-    return undefined;
+  if (response.status === 401) {
+    throw new Error("Please sign in.");
   }
 
-  return { ...found };
+  if (!response.ok) {
+    throw new Error("Could not load expense categories.");
+  }
+
+  const json: CategoriesResponse = await response.json();
+  return json.data;
 }
 
-// Create a new category and give it an id
-export function createCategory(
+export async function createCategory(
+  token: string,
   name: string,
   budget: number,
   description: string,
   image: string,
-): ExpenseCategory {
-  const category: ExpenseCategory = {
-    id: Date.now(),
-    name: name,
-    budget: budget,
-    description: description,
-    image: image,
-  };
+): Promise<ExpenseCategory> {
+  const response = await fetch(BASE_URL, {
+    method: "POST",
+    headers: authHeaders(token),
+    body: JSON.stringify({
+      name: name,
+      budget: budget,
+      description: description,
+      image: image,
+    }),
+  });
 
-  categories = [...categories, category];
-  return { ...category };
+  const json: CategoryResponse = await response.json();
+
+  if (!response.ok) {
+    throw new Error(json.message || "Could not save the category.");
+  }
+
+  return json.data;
 }
 
-// Update the fields that were sent in. Id stays the same.
-export function updateCategory(
+export async function updateCategory(
+  token: string,
   id: number,
   changes: {
     name?: string;
@@ -55,37 +69,36 @@ export function updateCategory(
     description?: string;
     image?: string;
   },
-): ExpenseCategory | undefined {
-  let updated: ExpenseCategory | undefined;
-
-  categories = categories.map(function (category) {
-    if (category.id !== id) {
-      return category;
-    }
-
-    updated = {
-      id: category.id,
-      name: changes.name ?? category.name,
-      budget: changes.budget ?? category.budget,
-      description: changes.description ?? category.description,
-      image: changes.image ?? category.image,
-    };
-
-    return updated;
+): Promise<ExpenseCategory> {
+  const response = await fetch(BASE_URL + "/" + id, {
+    method: "PUT",
+    headers: authHeaders(token),
+    body: JSON.stringify(changes),
   });
 
-  if (!updated) {
-    return undefined;
+  const json: CategoryResponse = await response.json();
+
+  if (!response.ok) {
+    throw new Error(json.message || "Could not update the category.");
   }
 
-  return { ...updated };
+  return json.data;
 }
 
-// Delete one category. Returns true if something was removed.
-export function deleteCategory(id: number): boolean {
-  const lengthBefore = categories.length;
-  categories = categories.filter(function (category) {
-    return category.id !== id;
+export async function deleteCategory(
+  token: string,
+  id: number,
+): Promise<void> {
+  const response = await fetch(BASE_URL + "/" + id, {
+    method: "DELETE",
+    headers: authHeaders(token),
   });
-  return categories.length < lengthBefore;
+
+  if (response.status === 401) {
+    throw new Error("Please sign in.");
+  }
+
+  if (!response.ok && response.status !== 204) {
+    throw new Error("Could not delete the category.");
+  }
 }

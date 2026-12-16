@@ -1,16 +1,25 @@
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import { ClerkProvider } from "@clerk/clerk-react";
+import { ClerkProvider } from "@clerk/react";
 import App from "./App";
 import "./index.css";
 
 const root = createRoot(document.getElementById("root")!);
-const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+const clerkKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
-root.render(
-  <ClerkProvider publishableKey={clerkPublishableKey}>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
-  </ClerkProvider>,
-);
+// ClerkProvider needs the publishable key from apps/frontend/.env
+if (!clerkKey) {
+  root.render(
+    <p>
+      Add VITE_CLERK_PUBLISHABLE_KEY to apps/frontend/.env and restart the app.
+    </p>,
+  );
+} else {
+  root.render(
+    <ClerkProvider publishableKey={clerkKey} afterSignOutUrl="/">
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </ClerkProvider>,
+  );
+}

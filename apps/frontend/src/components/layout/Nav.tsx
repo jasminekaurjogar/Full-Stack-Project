@@ -1,27 +1,26 @@
 import { NavLink } from "react-router-dom";
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/clerk-react";
+import { Show, SignInButton, UserButton } from "@clerk/react";
 
 export function Nav() {
   return (
     <nav>
-      <div>
-        <NavLink to="/" end>
-          Home
-        </NavLink>
-        <NavLink to="/goals">Savings</NavLink>
-        <NavLink to="/expenses">Expenses</NavLink>
-      </div>
-      <div>
-        <SignedOut>
-          <SignInButton />
-        </SignedOut>
-        <SignedIn>
-          <UserButton />
-        </SignedIn>
-        <NavLink className="nav-button" to="/goals">
-          Get Started
-        </NavLink>
-      </div>
+      <NavLink to="/" end>
+        Home
+      </NavLink>
+      <NavLink to="/goals">Savings</NavLink>
+      <NavLink to="/expenses">Expenses</NavLink>
+
+      <Show when="signed-out">
+        <SignInButton mode="modal">
+          <button type="button" className="nav-button">
+            Sign in
+          </button>
+        </SignInButton>
+      </Show>
+
+      <Show when="signed-in">
+        <UserButton />
+      </Show>
     </nav>
   );
 }
