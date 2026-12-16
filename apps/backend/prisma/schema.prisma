@@ -1,8 +1,12 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
+// prisma-client-js is deprecated in Prisma 7.
+// prisma-client is the replacement. output is required.
 generator client {
-  provider = "prisma-client-js"
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
 }
 
 // information about the database that prisma will connect to
@@ -21,34 +25,39 @@ datasource db {
 // to create and deploy a migration (a set of SQL commands that will update the
 // database to match the Prisma schema)
 
-// One savings goal. This is the table for my savings page.
-model SavingsGoal {
-  // id property, as the identifier, with a default value that autoincrements
-  id     Int    @id @default(autoincrement())
+// One app user. Clerk handles login. This table stores the Clerk id.
+// Savings goals and expense categories both point at User, so the
+// tables are related (3NF) instead of sitting as two separate lists.
+model User {
+  id          Int    @id @default(autoincrement())
+  clerkUserId String @unique
+  savingsGoals      SavingsGoal[]
+  expenseCategories ExpenseCategory[]
+}
 
+// One savings goal. This is the table for the savings page.
+model SavingsGoal {
+  id     Int    @id @default(autoincrement())
   name   String
   target Float
   saved  Float
   image  String
   note   String
-  userId String?
-  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userId Int?
+  user   User?  @relation(fields: [userId], references: [id])
 }
 
-// Expense categories are Jasmine's feature data model.
+// One expense category. This is the table for the expenses page.
+// userId links the row to a User. The same name can be used by
+// two people, so unique is (userId, name), not name alone.
 model ExpenseCategory {
   id          Int    @id @default(autoincrement())
   name        String
-  budget      Float
+  budget      Int
   description String
   image       String
-  userId      String?
-  user        User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
-}
+  userId      Int?
+  user        User?  @relation(fields: [userId], references: [id])
 
-// Clerk signs users in, but our app still stores the user id in PostgreSQL.
-model User {
-  id                String            @id
-  savingsGoals      SavingsGoal[]
-  expenseCategories ExpenseCategory[]
+  @@unique([userId, name])
 }

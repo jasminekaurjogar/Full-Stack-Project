@@ -14,10 +14,10 @@ function AddCategoryForm() {
   const [description, setDescription] = useState("");
   const [error, setError] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const errorMessage = addNewCategory(name, budget, description);
+    const errorMessage = await addNewCategory(name, budget, description);
 
     if (errorMessage !== "") {
       setError(errorMessage);

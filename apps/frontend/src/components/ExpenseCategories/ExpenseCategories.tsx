@@ -1,3 +1,4 @@
+import { SignInButton } from "@clerk/react";
 import { useExpenseCategories } from "../../hooks/useExpenseCategories";
 import Button from "../Button/Button";
 import AddCategoryForm from "../AddCategoryForm/AddCategoryForm";
@@ -5,13 +6,11 @@ import SavedThisMonthBox from "../SavedThisMonthBox/SavedThisMonthBox";
 import "./ExpenseCategories.css";
 
 // ExpenseCategories is the feature page for /expenses.
-// It calls useExpenseCategories for the rows, the edit boxes, and the buttons.
-// The hook asks the expense service to save and remove. The service checks
-// the rules, then calls the repository, which reads the test data.
-// AddCategoryForm calls this same hook when the user adds a row.
-// This component only decides what to show on the screen.
+// Signed-in users load and save rows through the API.
 function ExpenseCategories() {
   const {
+    isSignedIn,
+    loadError,
     categories,
     totalBudget,
     shareOfPlan,
@@ -37,6 +36,21 @@ function ExpenseCategories() {
         <p>Set a monthly budget for each type of spending.</p>
       </div>
 
+      {!isSignedIn && (
+        <p>
+          Sign in to see your own expense categories.{" "}
+          <SignInButton mode="modal">
+            <button type="button" className="nav-button">
+              Sign in
+            </button>
+          </SignInButton>
+        </p>
+      )}
+
+      {loadError !== "" && (
+        <p className="ExpenseCategories-error">{loadError}</p>
+      )}
+
       <div className="ExpenseCategories-stats">
         <div>
           <span>Categories</span>
@@ -51,7 +65,7 @@ function ExpenseCategories() {
         </div>
       </div>
 
-      <AddCategoryForm />
+      {isSignedIn && <AddCategoryForm />}
 
       <div className="ExpenseCategories-tableWrap">
         <table className="ExpenseCategories-table">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "@clerk/react";
 import type { ExpenseCategory } from "../types/ExpenseCategory";
 import {
   addCategory,
@@ -9,8 +10,8 @@ import {
   saveCategory,
 } from "../services/expenseCategoryService";
 
-// The list lives in the repository. Each component that calls this hook
-// keeps its own copy for the screen, and this list tells every copy to reload.
+// The table and the add form each call this hook. After a save,
+// every copy reloads from the API.
 const listeners: Array<() => void> = [];
 
 function notifyListeners() {
@@ -20,48 +21,62 @@ function notifyListeners() {
 }
 
 // useExpenseCategories is presentation logic for the expense pages.
-// It does not check business rules and it does not talk to the test data.
-// The service does the rules. The repository stores the categories.
-//
-// Returned values:
-// categories: the rows to show in the table
-// totalBudget: the number for "Planned this month"
-// shareOfPlan: the percent to show for one row's budget
-// editingId: the id of the row open for editing, or null when none is open
-// editName: the text in the name box of the open row
-// editBudget: the text in the budget box of the open row
-// editDescription: the text in the description box of the open row
-// setEditName: updates editName while the user types
-// setEditBudget: updates editBudget while the user types
-// setEditDescription: updates editDescription while the user types
-// editError: the message under Save, or "" when there is no error
-// startEdit: fills the boxes from one category and opens that row
-// cancelEdit: closes the boxes and does not save
-// saveEdit: asks the service to save the open row, then reloads the list
-// addNewCategory: asks the service to add a row and returns "" or an error message
-// deleteCategory: asks the service to remove a row, then reloads the list
+// It loads rows from the API when the user is signed in.
 export function useExpenseCategories() {
-  const [categories, setCategories] = useState<ExpenseCategory[]>(readAllCategories);
+  const { isSignedIn, getToken } = useAuth();
+  const [categories, setCategories] = useState<ExpenseCategory[]>([]);
+  const [loadError, setLoadError] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editName, setEditName] = useState("");
   const [editBudget, setEditBudget] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editError, setEditError] = useState("");
 
-  useEffect(function () {
-    function reload() {
-      setCategories(readAllCategories());
+  async function reload() {
+    if (!isSignedIn) {
+      setCategories([]);
+      setLoadError("");
+      return;
     }
 
-    listeners.push(reload);
+    const token = await getToken();
 
-    return function () {
-      const index = listeners.indexOf(reload);
-      if (index !== -1) {
-        listeners.splice(index, 1);
-      }
-    };
-  }, []);
+    if (!token) {
+      setCategories([]);
+      setLoadError("Please sign in.");
+      return;
+    }
+
+    try {
+      const rows = await readAllCategories(token);
+      setCategories(rows);
+      setLoadError("");
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : "Could not load expense categories.",
+      );
+    }
+  }
+
+  useEffect(
+    function () {
+      reload();
+      listeners.push(reload);
+
+      return function () {
+        const index = listeners.indexOf(reload);
+        if (index !== -1) {
+          listeners.splice(index, 1);
+        }
+      };
+    },
+    [isSignedIn],
+  );
+
+  async function getClerkToken() {
+    const token = await getToken();
+    return token;
+  }
 
   function startEdit(category: ExpenseCategory) {
     setEditingId(category.id);
@@ -76,16 +91,24 @@ export function useExpenseCategories() {
     setEditError("");
   }
 
-  function saveEdit() {
+  async function saveEdit() {
     if (editingId === null) {
       return;
     }
 
-    const errorMessage = saveCategory(
+    const token = await getClerkToken();
+    if (!token) {
+      setEditError("Please sign in.");
+      return;
+    }
+
+    const errorMessage = await saveCategory(
+      token,
       editingId,
       editName,
       editBudget,
       editDescription,
+      categories,
     );
 
     if (errorMessage !== "") {
@@ -98,8 +121,23 @@ export function useExpenseCategories() {
     notifyListeners();
   }
 
-  function addNewCategory(name: string, budgetText: string, description: string) {
-    const errorMessage = addCategory(name, budgetText, description);
+  async function addNewCategory(
+    name: string,
+    budgetText: string,
+    description: string,
+  ) {
+    const token = await getClerkToken();
+    if (!token) {
+      return "Please sign in.";
+    }
+
+    const errorMessage = await addCategory(
+      token,
+      name,
+      budgetText,
+      description,
+      categories,
+    );
 
     if (errorMessage === "") {
       notifyListeners();
@@ -108,8 +146,19 @@ export function useExpenseCategories() {
     return errorMessage;
   }
 
-  function deleteCategory(id: number) {
-    removeCategory(id);
+  async function deleteCategory(id: number) {
+    const token = await getClerkToken();
+    if (!token) {
+      setLoadError("Please sign in.");
+      return;
+    }
+
+    const errorMessage = await removeCategory(token, id);
+
+    if (errorMessage !== "") {
+      setLoadError(errorMessage);
+      return;
+    }
 
     if (editingId === id) {
       setEditingId(null);
@@ -126,6 +175,8 @@ export function useExpenseCategories() {
   }
 
   return {
+    isSignedIn: Boolean(isSignedIn),
+    loadError: loadError,
     categories: categories,
     totalBudget: totalBudget,
     shareOfPlan: shareOfPlan,
