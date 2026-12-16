@@ -31,9 +31,24 @@ model SavingsGoal {
   saved  Float
   image  String
   note   String
+  userId String?
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+// Expense categories are Jasmine's feature data model.
+model ExpenseCategory {
+  id          Int    @id @default(autoincrement())
+  name        String
+  budget      Float
+  description String
+  image       String
+  userId      String?
+  user        User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
 }
 
 // Clerk signs users in, but our app still stores the user id in PostgreSQL.
 model User {
-  id String @id
+  id                String            @id
+  savingsGoals      SavingsGoal[]
+  expenseCategories ExpenseCategory[]
 }
