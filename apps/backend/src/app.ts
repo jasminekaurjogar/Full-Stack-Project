@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express, { Express } from "express";
+import { clerkMiddleware } from "@clerk/express";
 import morgan from "morgan";
 import cors from "cors";
 import { clerkMiddleware } from "@clerk/express";
@@ -24,6 +25,9 @@ app.use(express.json());
 
 // allow the React app to call this server
 app.use(cors(corsOptions));
+
+// Clerk reads any session token sent from the frontend.
+app.use(clerkMiddleware());
 
 // invoke swagger middleware for serving docs in /api-docs
 setupSwagger(app);
