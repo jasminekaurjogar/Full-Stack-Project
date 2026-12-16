@@ -26,6 +26,7 @@
     "typescript": "^5.8.2"
   },
   "dependencies": {
+    "@clerk/express": "^1.7.20",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "7.10.1",
     "@types/cors": "^2.8.17",

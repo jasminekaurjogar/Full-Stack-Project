@@ -1,5 +1,7 @@
 import express, { Router } from "express";
+import { requireAuth } from "@clerk/express";
 import { validateRequest } from "../middleware/validate";
+import { findOrCreateUser } from "../middleware/findOrCreateUser";
 import { savingsGoalSchema } from "../validations/savingsGoalValidation";
 import * as savingsGoalController from "../controllers/savingsGoalController";
 
@@ -8,18 +10,33 @@ import * as savingsGoalController from "../controllers/savingsGoalController";
 
 const router: Router = express.Router();
 
-router.get("/savings-goals", savingsGoalController.getSavingsGoals);
+router.get(
+  "/savings-goals",
+  findOrCreateUser,
+  savingsGoalController.getSavingsGoals
+);
 
 router.post(
   "/savings-goals",
+  requireAuth(),
+  findOrCreateUser,
   validateRequest(savingsGoalSchema),
   savingsGoalController.createSavingsGoal
 );
 
 router.put(
   "/savings-goals/:id",
+  requireAuth(),
+  findOrCreateUser,
   validateRequest(savingsGoalSchema),
   savingsGoalController.updateSavingsGoal
+);
+
+router.delete(
+  "/savings-goals/:id",
+  requireAuth(),
+  findOrCreateUser,
+  savingsGoalController.deleteSavingsGoal
 );
 
 export default router;

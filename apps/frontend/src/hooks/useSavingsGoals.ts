@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useAuth } from "@clerk/clerk-react";
 import type { SavingsGoal } from "../types/SavingsGoal";
 import * as savingsGoalService from "../services/savingsGoalService";
 
@@ -18,6 +19,7 @@ import * as savingsGoalService from "../services/savingsGoalService";
 // totals - total saved, total target, and percent
 
 export function useSavingsGoals() {
+  const { getToken, isSignedIn } = useAuth();
   const [goals, setGoals] = useState<SavingsGoal[]>([]);
   const [goalName, setGoalName] = useState("");
   const [goalTarget, setGoalTarget] = useState("");
@@ -29,21 +31,56 @@ export function useSavingsGoals() {
   const [editTarget, setEditTarget] = useState("");
   const [editNote, setEditNote] = useState("");
 
-  useEffect(function () {
-    savingsGoalService.getGoals().then(function (loadedGoals) {
-      setGoals(loadedGoals);
-    }).catch(function () {
-      setFormError("Could not load savings goals. Is the server running?");
-    });
-  }, []);
+  useEffect(
+    function () {
+      async function loadGoals() {
+        if (!isSignedIn) {
+          setGoals([]);
+          setFormError("");
+          return;
+        }
+
+        try {
+          const sessionToken = await getToken();
+          const loadedGoals = await savingsGoalService.getGoals(sessionToken);
+          setGoals(loadedGoals);
+          setFormError("");
+        } catch (error) {
+          setGoals([]);
+          setFormError("Could not load savings goals. Is the server running?");
+        }
+      }
+
+      loadGoals();
+    },
+    [getToken, isSignedIn]
+  );
+
+  async function getSessionToken() {
+    const sessionToken = await getToken();
+
+    if (!sessionToken) {
+      setFormError("Please sign in first.");
+      return null;
+    }
+
+    return sessionToken;
+  }
 
   async function handleAddGoal(event: React.SyntheticEvent) {
     event.preventDefault();
 
+    const sessionToken = await getSessionToken();
+
+    if (!sessionToken) {
+      return;
+    }
+
     const result = await savingsGoalService.tryCreateGoal(
       goalName,
       goalTarget,
-      goalNote
+      goalNote,
+      sessionToken
     );
 
     if (!result.ok) {
@@ -58,8 +95,14 @@ export function useSavingsGoals() {
     setFormError("");
   }
 
-  function handleRemoveGoal(id: number) {
-    savingsGoalService.deleteGoal(id);
+  async function handleRemoveGoal(id: number) {
+    const sessionToken = await getSessionToken();
+
+    if (!sessionToken) {
+      return;
+    }
+
+    await savingsGoalService.deleteGoal(id, sessionToken);
     const remaining = goals.filter(function (goal) {
       return goal.id !== id;
     });
@@ -75,9 +118,16 @@ export function useSavingsGoals() {
       return 0;
     }
 
+    const sessionToken = await getSessionToken();
+
+    if (!sessionToken) {
+      return 0;
+    }
+
     const result = await savingsGoalService.tryAddMoney(
       goal,
-      addAmounts[id] || ""
+      addAmounts[id] || "",
+      sessionToken
     );
 
     if (!result.ok) {
@@ -114,11 +164,18 @@ export function useSavingsGoals() {
       return;
     }
 
+    const sessionToken = await getSessionToken();
+
+    if (!sessionToken) {
+      return;
+    }
+
     const result = await savingsGoalService.tryUpdateGoal(
       goal,
       editName,
       editTarget,
-      editNote
+      editNote,
+      sessionToken
     );
 
     if (!result.ok) {
@@ -148,7 +205,13 @@ export function useSavingsGoals() {
     }
 
     try {
-      const updatedGoal = await savingsGoalService.completeGoal(goal);
+      const sessionToken = await getSessionToken();
+
+      if (!sessionToken) {
+        return;
+      }
+
+      const updatedGoal = await savingsGoalService.completeGoal(goal, sessionToken);
       setGoals(
         goals.map(function (item) {
           if (item.id === id) {

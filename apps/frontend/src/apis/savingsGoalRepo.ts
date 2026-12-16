@@ -6,11 +6,28 @@ const BASE_URL = "http://localhost:3000/api/v1/savings-goals";
 type GoalsResponse = { data: SavingsGoal[]; message: string };
 type GoalResponse = { data: SavingsGoal; message: string };
 
-// Delete still changes this list on the page only.
 let goals: SavingsGoal[] = [];
 
-export async function getAllGoals(): Promise<SavingsGoal[]> {
-  const response = await fetch(BASE_URL);
+function getHeaders(sessionToken: string | null, includeJson: boolean) {
+  const headers: Record<string, string> = {};
+
+  if (includeJson) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  if (sessionToken) {
+    headers.Authorization = "Bearer " + sessionToken;
+  }
+
+  return headers;
+}
+
+export async function getAllGoals(
+  sessionToken: string | null
+): Promise<SavingsGoal[]> {
+  const response = await fetch(BASE_URL, {
+    headers: getHeaders(sessionToken, false),
+  });
 
   if (!response.ok) {
     throw new Error("Could not load savings goals.");
@@ -25,12 +42,10 @@ export async function addGoal(newGoal: {
   name: string;
   target: number;
   note: string;
-}): Promise<SavingsGoal> {
+}, sessionToken: string): Promise<SavingsGoal> {
   const response = await fetch(BASE_URL, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: getHeaders(sessionToken, true),
     body: JSON.stringify(newGoal),
   });
 
@@ -44,7 +59,21 @@ export async function addGoal(newGoal: {
   return json.data;
 }
 
-export function removeGoal(id: number): SavingsGoal[] {
+export async function removeGoal(
+  id: number,
+  sessionToken: string
+): Promise<SavingsGoal[]> {
+  const response = await fetch(BASE_URL + "/" + id, {
+    method: "DELETE",
+    headers: getHeaders(sessionToken, false),
+  });
+
+  const json: GoalResponse = await response.json();
+
+  if (!response.ok) {
+    throw new Error(json.message || "Could not remove the savings goal.");
+  }
+
   goals = goals.filter(function (goal) {
     return goal.id !== id;
   });
@@ -52,13 +81,12 @@ export function removeGoal(id: number): SavingsGoal[] {
 }
 
 export async function updateGoal(
-  updatedGoal: SavingsGoal
+  updatedGoal: SavingsGoal,
+  sessionToken: string
 ): Promise<SavingsGoal> {
   const response = await fetch(BASE_URL + "/" + updatedGoal.id, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: getHeaders(sessionToken, true),
     body: JSON.stringify({
       name: updatedGoal.name,
       target: updatedGoal.target,
